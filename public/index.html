@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ENSIDEX Open Agentic Hub — Worldwide Agentic Web (MVP 0.3)</title>
+  <meta name="description" content="Bilingual Open Agentic Web hub running a portable Neuro SAN multi-agent network in your browser with live Polymarket data, Saudi financial calculators, BYOK inference, and consent-gated peer federation.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;600;700&family=IBM+Plex+Sans+Arabic:wght@600;700&family=Vazirmatn:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <span class="badge">Worldwide Agentic Web · MVP Profile 0.3 · Browser Runtime</span>
+        <h1>ENSIDEX Open Agentic Hub</h1>
+        <p class="sub" style="margin:0">Portable multi-agent network running 100% in your browser — live Polymarket Pulse, Saudi Finance &amp; Labor calculators, BYOK inference, and fail-closed peer federation.</p>
+      </div>
+      <div class="links">
+        <a class="pill" href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
+        <a class="pill" href="./ensidex_hub.network.json" target="_blank" rel="noopener">ensidex_hub.network.json</a>
+        <a class="pill" href="./runtime.js" target="_blank" rel="noopener">runtime.js</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <section class="card">
+          <h2>Interact with Agent Network <span id="modeBadge" class="badge">Mode: Deterministic Local</span></h2>
+          <p class="sub">Zero server-side LLM cost. Works immediately in Deterministic Local Mode, or switch to BYOK (OpenRouter / DeepSeek / OpenAI) on the right.</p>
+          <div class="samples" id="samples">
+            <button class="chip" data-q="What are the top trending prediction markets on Polymarket right now?">Live Polymarket Pulse</button>
+            <button class="chip" data-q="Calculate Saudi End-of-Service Benefit for 12000 SAR salary, 6 years, resignation">Saudi EOSB (Art. 85)</button>
+            <button class="chip" data-q="Calculate 15% Saudi VAT on 8500 SAR exclusive">Saudi 15% VAT</button>
+            <button class="chip" data-q="Calculate monthly EMI for a 150000 SAR car loan at 4.5% APR over 5 years">Car Loan EMI</button>
+            <button class="chip" data-q="احسب مكافأة نهاية الخدمة لراتب 15000 ريال ومدة 8 سنوات استقالة">اختبار عربي (نهاية الخدمة)</button>
+          </div>
+          <div class="chat-log" id="chatLog" aria-live="polite"></div>
+          <form class="row" id="chatForm">
+            <input id="queryInput" type="text" placeholder="Ask an agent or paste a peer .network.json URL..." autocomplete="off" required>
+            <button class="btn" type="submit">Run</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Observable Execution Trace</h2>
+          <p class="sub">Shows selected router, agent hops, local site actions, consent decisions, private-context redactions, and receipts — never exposes BYOK secrets.</p>
+          <pre class="trace" id="traceBox">Waiting for first run...</pre>
+        </section>
+      </div>
+
+      <div>
+        <section class="card">
+          <h2>Pluggable Inference (BYOK)</h2>
+          <p class="sub">Keys stay strictly in origin-scoped <code>localStorage</code> and are sent only to your chosen router — never to peer sites, URLs, or traces.</p>
+          <div class="field">
+            <label for="providerSelect">Router Preset</label>
+            <select id="providerSelect">
+              <option value="local">Deterministic Local (No API Key)</option>
+              <option value="openrouter">OpenRouter (https://openrouter.ai/api/v1)</option>
+              <option value="deepseek">DeepSeek (https://api.deepseek.com/v1)</option>
+              <option value="openai">OpenAI (https://api.openai.com/v1)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="modelInput">Model Name</label>
+            <input id="modelInput" type="text" value="deepseek/deepseek-chat" placeholder="e.g. deepseek/deepseek-chat">
+          </div>
+          <div class="field">
+            <label for="apiKeyInput">API Key (optional, stored locally only)</label>
+            <input id="apiKeyInput" type="password" placeholder="sk-...">
+          </div>
+          <div class="row">
+            <button class="btn" id="saveByokBtn" type="button">Save Profile</button>
+            <button class="btn danger" id="clearByokBtn" type="button">Delete Profile</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Peer Agent Federation (Consent-Gated)</h2>
+          <p class="sub">Load an external Open Agentic Web <code>.network.json</code> in this browser after explicit origin consent.</p>
+          <div class="field">
+            <label for="peerUrlInput">Peer Network JSON URL</label>
+            <input id="peerUrlInput" type="url" value="https://worldwideagenticweb.org/wp-content/plugins/wwaw-agent-widget/assets/worldwide_agentic_web_widget/v1.0.9/worldwide_agentic_web_widget.network.json">
+          </div>
+          <div class="field">
+            <label for="peerQueryInput">Public Request for Peer</label>
+            <input id="peerQueryInput" type="text" value="What is the World Wide Agentic Web initiative?">
+          </div>
+          <button class="btn sec" id="runPeerBtn" type="button" style="width:100%">Request Consent &amp; Run Peer</button>
+        </section>
+
+        <section class="card">
+          <h2>MVP 0.3 Interoperability Self-Test</h2>
+          <p class="sub">Verifies all 7 Worldwide Agentic Web MVP 0.3 checks live in your browser.</p>
+          <button class="btn" id="runSelfTestBtn" type="button" style="width:100%">Run 7 Conformance Checks</button>
+          <ul class="checks" id="selfTestList"></ul>
+        </section>
+      </div>
+    </div>
+
+    <footer>
+      MIT Open Source · Built by <strong>ENSIDEX Team</strong> for the Cognizant Open Agentic Web Challenge · Connects to <a href="https://market.ensidex.com" target="_blank" rel="noopener">market.ensidex.com</a> &amp; <a href="https://calc.ensidex.com" target="_blank" rel="noopener">calc.ensidex.com</a>
+    </footer>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

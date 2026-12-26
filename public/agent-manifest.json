@@ -1,0 +1,90 @@
+{
+  "spec": "worldwide-agentic-web/mvp-0.3",
+  "site": {
+    "name": "ENSIDEX Open Agentic Hub",
+    "publisher": "ENSIDEX Team",
+    "homepage": "https://agentic.ensidex.com/",
+    "license": "MIT",
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "description": "Bilingual Open Agentic Web hub exposing live Polymarket prediction-market intelligence, deterministic Saudi financial/labor calculators, and a fail-closed MVP 0.3 browser runtime with peer federation."
+  },
+  "networks": [
+    {
+      "name": "ensidex_hub",
+      "front_agent": "ensidex_orchestrator",
+      "network_url": "./ensidex_hub.network.json",
+      "runtime_url": "./runtime.js",
+      "description": "Multi-agent network for live prediction-market analysis, deterministic Saudi finance & labor law calculations, and verified cross-origin peer agent delegation.",
+      "capabilities": [
+        "live_prediction_markets",
+        "saudi_labor_eosb_calculator",
+        "saudi_vat_calculator",
+        "loan_emi_calculator",
+        "peer_network_federation"
+      ],
+      "front_man": "ensidex_orchestrator",
+      "hocon": "./ensidex_hub.network.json"
+    }
+  ],
+  "inference": {
+    "default_mode": "deterministic_local",
+    "byok_supported": true,
+    "supported_routers": [
+      {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "base_url": "https://openrouter.ai/api/v1"
+      },
+      {
+        "id": "deepseek",
+        "label": "DeepSeek",
+        "base_url": "https://api.deepseek.com/v1"
+      },
+      {
+        "id": "openai",
+        "label": "OpenAI",
+        "base_url": "https://api.openai.com/v1"
+      }
+    ],
+    "key_storage": "origin_localStorage_only",
+    "key_shared_with_peers": false
+  },
+  "peer_policy": {
+    "consent_required": true,
+    "private_context_default": "deny",
+    "allowed_peer_examples": [
+      "https://worldwideagenticweb.org/wp-content/plugins/wwaw-agent-widget/assets/worldwide_agentic_web_widget/v1.0.9/worldwide_agentic_web_widget.network.json",
+      "https://shutdown-clerk.pages.dev/shutdown_clerk.network.json"
+    ]
+  },
+  "cors": {
+    "access_control_allow_origin": "*"
+  },
+  "llm_router": {
+    "base_url": "https://openrouter.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1",
+    "default_mode": "deterministic_local",
+    "byok_supported": true,
+    "supported_routers": [
+      {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "base_url": "https://openrouter.ai/api/v1"
+      },
+      {
+        "id": "deepseek",
+        "label": "DeepSeek",
+        "base_url": "https://api.deepseek.com/v1"
+      },
+      {
+        "id": "openai",
+        "label": "OpenAI",
+        "base_url": "https://api.openai.com/v1"
+      }
+    ]
+  }
+}
