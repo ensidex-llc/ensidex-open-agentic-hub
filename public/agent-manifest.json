@@ -49,7 +49,7 @@
         "base_url": "https://api.openai.com/v1"
       }
     ],
-    "key_storage": "origin_localStorage_only",
+    "key_storage": "origin_sessionStorage_only",
     "key_shared_with_peers": false
   },
   "peer_policy": {

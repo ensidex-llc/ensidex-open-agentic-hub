@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { OpenAgenticRuntime, validateNetwork, filterPrivateContext } from "./public/runtime.js";
+import { createBridgeHandler, isCallableOrigin, MAX_BRIDGE_REQUEST_CHARS } from "./public/bridge.js";
 
 const dir = path.resolve("./public");
 const manifest = JSON.parse(fs.readFileSync(path.join(dir, "agent-manifest.json"), "utf8"));
@@ -133,4 +134,79 @@ await check("Over-budget request fails closed (BUDGET_EXCEEDED)", async () => {
   assert.equal(res.error.code, "BUDGET_EXCEEDED");
 });
 
-console.log(`ALL_OAW_TESTS_PASS ${passed}/10`);
+// --- postMessage bridge guard ---
+function bridgeHarness({ consent = false } = {}) {
+  const seen = { asked: [], modelCalls: 0, replies: [] };
+  const handler = createBridgeHandler({
+    selfOrigin: "https://agentic.ensidex.com",
+    createRuntime: () => new OpenAgenticRuntime({
+      network, origin: "https://agentic.ensidex.com", byok: null, consentCallback: async () => false,
+      fetchImpl: async () => { seen.modelCalls++; throw new Error("no network expected"); },
+    }),
+    askConsent: async (origin) => { seen.asked.push(origin); return consent; },
+  });
+  const send = (origin, data) => handler({ origin, data, source: { postMessage: (m, target) => seen.replies.push({ m, target }) } });
+  return { seen, send };
+}
+const vat = (requestId = "r1") => ({ type: "WWAW_INVOKE_ENSIDEX", requestId, request: "Calculate 15% VAT on 1000 SAR" });
+
+await check("Bridge: unapproved origin is refused, asked once, and gets no result", async () => {
+  const { seen, send } = bridgeHarness({ consent: false });
+  await send("https://evil.example", vat());
+  await send("https://evil.example", vat("r2"));
+  assert.deepEqual(seen.asked, ["https://evil.example"]);
+  assert.deepEqual(seen.replies.map(r => r.m.result.error.code), ["BRIDGE_ORIGIN_DENIED", "BRIDGE_ORIGIN_DENIED"]);
+});
+
+await check("Bridge: approved origin gets its answer, addressed to that origin only", async () => {
+  const { seen, send } = bridgeHarness({ consent: true });
+  await send("https://partner.example", vat());
+  assert.equal(seen.replies[0].target, "https://partner.example");
+  assert.equal(seen.replies[0].m.result.data.vat_sar, 150);
+  assert.equal(seen.replies[0].m.requestId, "r1");
+});
+
+await check("Bridge: trusted ENSIDEX origin runs without a prompt", async () => {
+  const { seen, send } = bridgeHarness();
+  await send("https://calc.ensidex.com", vat());
+  assert.equal(seen.asked.length, 0);
+  assert.equal(seen.replies[0].m.result.ok, true);
+});
+
+await check("Bridge: opaque, http and look-alike origins are not trusted", async () => {
+  assert.equal(isCallableOrigin("null"), false);
+  assert.equal(isCallableOrigin("http://ensidex.com"), false);
+  assert.equal(isCallableOrigin(""), false);
+  const { seen, send } = bridgeHarness({ consent: false });
+  await send("null", vat());
+  await send("http://ensidex.com", vat());
+  assert.equal(seen.replies.length, 0);
+  await send("https://ensidex.com.evil.example", vat());
+  assert.deepEqual(seen.asked, ["https://ensidex.com.evil.example"]);
+});
+
+await check("Bridge: never calls a model or a peer, even for a trusted origin", async () => {
+  const { seen, send } = bridgeHarness();
+  await send("https://ensidex.com", { type: "WWAW_INVOKE_ENSIDEX", request: "Run https://peer.example/a.network.json" });
+  assert.equal(seen.replies[0].m.result.error.code, "ORIGIN_DENIED");
+  assert.equal(seen.modelCalls, 0);
+});
+
+await check("Bridge: empty, oversized and non-string requests are rejected", async () => {
+  const { seen, send } = bridgeHarness();
+  for (const request of ["", "x".repeat(MAX_BRIDGE_REQUEST_CHARS + 1), { a: 1 }, undefined]) {
+    await send("https://ensidex.com", { type: "WWAW_INVOKE_ENSIDEX", request });
+  }
+  assert.ok(seen.replies.length === 4 && seen.replies.every(r => r.m.result.error.code === "BRIDGE_INVALID_REQUEST"));
+});
+
+await check("Published files: six security headers, no inline styles or scripts, no persistent key storage", () => {
+  const headers = fs.readFileSync(path.join(dir, "_headers"), "utf8");
+  for (const h of ["Strict-Transport-Security", "Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy"]) assert.match(headers, new RegExp(`^  ${h}: `, "m"));
+  const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  assert.doesNotMatch(html, /\sstyle=|<script(?![^>]*\bsrc=)/);
+  const app = fs.readFileSync(path.join(dir, "app.js"), "utf8");
+  assert.doesNotMatch(app, /localStorage\.setItem|style=/);
+});
+
+console.log(`ALL_OAW_TESTS_PASS ${passed}/17`);

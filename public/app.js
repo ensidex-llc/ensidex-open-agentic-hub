@@ -1,4 +1,5 @@
 import { OpenAgenticRuntime, validateNetwork, filterPrivateContext } from "./runtime.js";
+import { createBridgeHandler } from "./bridge.js";
 
 const STORAGE_KEY = "ensidex_oaw_byok_v1";
 const ROUTERS = {
@@ -18,6 +19,9 @@ const selfTestList = document.getElementById("selfTestList");
 
 let runtime;
 
+// Earlier versions kept the key in localStorage, where it outlived the visit. Remove any copy left there.
+try { localStorage.removeItem(STORAGE_KEY); } catch {}
+
 function appendMsg(role, text) {
   const div = document.createElement("div");
   div.className = "msg " + role;
@@ -28,7 +32,7 @@ function appendMsg(role, text) {
 
 function storedByokProfile() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.apiKey) return parsed;
@@ -45,7 +49,7 @@ function routerForProvider(provider, stored) {
 }
 
 // A non-empty key typed into the key field counts immediately, even before Save Profile.
-// A key saved in localStorage counts when the field is empty. No key means Deterministic Local.
+// A key saved for this tab (sessionStorage) counts when the field is empty. No key means Deterministic Local.
 function resolveByok() {
   const typed = (apiKeyInput && apiKeyInput.value ? apiKeyInput.value : "").trim();
   const stored = storedByokProfile();
@@ -87,12 +91,20 @@ async function init() {
 
   appendMsg("agent", "ENSIDEX Open Agentic Hub ready. Loaded network: " + network.metadata.name + " (" + network.tools.length + " agents). Click a sample chip or enter any query.");
 
-  // Cross-site postMessage bridge so other agentic sites can invoke ensidex_hub
-  window.addEventListener("message", async (ev) => {
-    if (!ev.data || ev.data.type !== "WWAW_INVOKE_ENSIDEX") return;
-    const res = await runtime.run(String(ev.data.request || ""));
-    ev.source?.postMessage({ type: "WWAW_INVOKE_RESULT", requestId: ev.data.requestId, result: res }, ev.origin || "*");
-  });
+  // Cross-site postMessage bridge so other agentic sites can invoke ensidex_hub.
+  // It gets its own runtime: no BYOK key, and no peer contact on another site's behalf.
+  window.addEventListener("message", createBridgeHandler({
+    selfOrigin: location.origin,
+    createRuntime: () => new OpenAgenticRuntime({
+      network,
+      networkUrl: new URL("./ensidex_hub.network.json", location.href).href,
+      origin: location.origin,
+      byok: null,
+      consentCallback: async () => false,
+    }),
+    askConsent: (origin) =>
+      window.confirm(`Allow another website to use this hub?\n\nWebsite: ${origin}\n\nIt can send requests and read the answers until you close or reload this page. Your API key will NOT be used or shared.`),
+  }));
 
   // WebMCP registration if browser exposes navigator.modelContext
   if (navigator.modelContext && typeof navigator.modelContext.registerTool === "function") {
@@ -134,7 +146,7 @@ document.getElementById("saveByokBtn").addEventListener("click", () => {
   const model = modelInput.value.trim() || "deepseek/deepseek-chat";
   const apiKey = apiKeyInput.value.trim();
   if (!apiKey) {
-    localStorage.removeItem(STORAGE_KEY);
+    sessionStorage.removeItem(STORAGE_KEY);
     runtime.setByok(null);
     modeBadge.textContent = "Mode: Deterministic Local";
     return;
@@ -142,13 +154,13 @@ document.getElementById("saveByokBtn").addEventListener("click", () => {
   const chosen = routerForProvider(provider, null);
   const profile = { provider: chosen.provider, baseUrl: chosen.baseUrl, model, apiKey };
   if (providerSelect.value === "local") providerSelect.value = chosen.provider;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
   runtime.setByok(profile);
   modeBadge.textContent = "Mode: BYOK (" + profile.provider + ")";
 });
 
 document.getElementById("clearByokBtn").addEventListener("click", () => {
-  localStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(STORAGE_KEY);
   providerSelect.value = "local";
   apiKeyInput.value = "";
   runtime.setByok(null);
@@ -193,7 +205,7 @@ document.getElementById("runSelfTestBtn").addEventListener("click", async () => 
   const filtered = filterPrivateContext({ ssn: "123", user_email: "a@b.com", locale: "en" }, "https://peer.example/net.json", { "https://peer.example/net.json": ["locale"] });
   add("7. Private Context Deny-by-Default", Object.keys(filtered.forwarded).join(",") === "locale" && filtered.blockedKeys.length === 2, "2 blocked, 1 allowed");
 
-  selfTestList.innerHTML = results.map(r => `<li><span>${r.name} <small style="color:var(--muted)">(${r.detail})</small></span><span class="${r.ok ? "ok" : "fail"}">${r.ok ? "PASS" : "FAIL"}</span></li>`).join("");
+  selfTestList.innerHTML = results.map(r => `<li><span>${r.name} <small class="muted">(${r.detail})</small></span><span class="${r.ok ? "ok" : "fail"}">${r.ok ? "PASS" : "FAIL"}</span></li>`).join("");
 });
 
 apiKeyInput.addEventListener("input", () => applyByokFromPage());

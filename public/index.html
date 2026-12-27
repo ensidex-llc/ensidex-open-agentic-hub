@@ -16,7 +16,7 @@
       <div class="brand">
         <span class="badge">Worldwide Agentic Web · MVP Profile 0.3 · Browser Runtime</span>
         <h1>ENSIDEX Open Agentic Hub</h1>
-        <p class="sub" style="margin:0">Portable multi-agent network running 100% in your browser — live Polymarket Pulse, Saudi Finance &amp; Labor calculators, BYOK inference, and fail-closed peer federation.</p>
+        <p class="sub flush">Portable multi-agent network running 100% in your browser — live Polymarket Pulse, Saudi Finance &amp; Labor calculators, BYOK inference, and fail-closed peer federation.</p>
       </div>
       <div class="links">
         <a class="pill" href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
@@ -54,7 +54,7 @@
       <div>
         <section class="card">
           <h2>Pluggable Inference (BYOK)</h2>
-          <p class="sub">Keys stay strictly in origin-scoped <code>localStorage</code> and are sent only to your chosen router — never to peer sites, URLs, or traces.</p>
+          <p class="sub">Keys stay in this tab only (<code>sessionStorage</code>), are erased when you close it, and are sent only to your chosen router — never to other sites, URLs, or traces.</p>
           <div class="field">
             <label for="providerSelect">Router Preset</label>
             <select id="providerSelect">
@@ -69,7 +69,7 @@
             <input id="modelInput" type="text" value="deepseek/deepseek-chat" placeholder="e.g. deepseek/deepseek-chat">
           </div>
           <div class="field">
-            <label for="apiKeyInput">API Key (optional, stored locally only)</label>
+            <label for="apiKeyInput">API Key (optional, kept until you close this tab)</label>
             <input id="apiKeyInput" type="password" placeholder="sk-...">
           </div>
           <div class="row">
@@ -89,13 +89,13 @@
             <label for="peerQueryInput">Public Request for Peer</label>
             <input id="peerQueryInput" type="text" value="What is the World Wide Agentic Web initiative?">
           </div>
-          <button class="btn sec" id="runPeerBtn" type="button" style="width:100%">Request Consent &amp; Run Peer</button>
+          <button class="btn sec full" id="runPeerBtn" type="button">Request Consent &amp; Run Peer</button>
         </section>
 
         <section class="card">
           <h2>MVP 0.3 Interoperability Self-Test</h2>
           <p class="sub">Verifies all 7 Worldwide Agentic Web MVP 0.3 checks live in your browser.</p>
-          <button class="btn" id="runSelfTestBtn" type="button" style="width:100%">Run 7 Conformance Checks</button>
+          <button class="btn full" id="runSelfTestBtn" type="button">Run 7 Conformance Checks</button>
           <ul class="checks" id="selfTestList"></ul>
         </section>
       </div>

@@ -10,10 +10,10 @@ An open-source, zero-dependency **Worldwide Agentic Web (MVP Profile 0.3)** webs
 - **Portable Neuro SAN JSON Multi-Agent Network** (`public/ensidex_hub.network.json` + `public/agent-manifest.json`): 4 cooperating agents (`ensidex_orchestrator`, `market_pulse_analyst`, `saudi_finance_specialist`, `peer_federation_broker`).
 - **Zero-Dependency Browser Runtime** (`public/runtime.js`): Executes the multi-agent graph directly in standard web browsers with:
   - **Deterministic Local Mode** (works out-of-the-box with zero API key or server LLM cost)
-  - **Pluggable BYOK Inference** (OpenRouter, DeepSeek, OpenAI — key stored strictly in origin-scoped `localStorage`, never sent to peers or logged in traces)
+  - **Pluggable BYOK Inference** (OpenRouter, DeepSeek, OpenAI — key kept in `sessionStorage` for the current tab only, never sent to peers or logged in traces)
   - **Grounded Local Site Actions**: live Polymarket prediction-market feed (`https://market.ensidex.com/api/markets`) + deterministic Saudi Labor Law Article 84/85 EOSB, Saudi 15% VAT, and Loan EMI calculators
   - **Consent-Gated Cross-Origin Peer Federation**: loads and runs external `.network.json` peers after explicit user origin consent, with strict deny-by-default private-context filtering, composition cycle detection, and step/time budget enforcement
-  - **Cross-Site Interoperability**: WebMCP (`navigator.modelContext`) + `window.postMessage` bridge
+  - **Cross-Site Interoperability**: WebMCP (`navigator.modelContext`) + `window.postMessage` bridge (`public/bridge.js`). Listed ENSIDEX origins can call it; any other https origin needs the visitor's approval. Bridge requests always run without the visitor's API key and never contact peers.
 - **Built-In 7-Point MVP 0.3 Conformance Self-Test** directly in the UI.
 - **Bilingual UI** (English and Arabic), including a Saudi end-of-service sample query in Arabic.
 
@@ -30,7 +30,7 @@ The live site serves `public/` over HTTPS with `Access-Control-Allow-Origin: *`:
 node test_oaw.mjs
 ```
 
-Expected result: `ALL_OAW_TESTS_PASS 10/10`.
+Expected result: `ALL_OAW_TESTS_PASS 17/17`.
 
 Serve the site locally with CORS enabled (the manifest and network files must be readable cross-origin):
 

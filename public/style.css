@@ -86,3 +86,6 @@ pre.trace {
 .ok { color: #6ee7b7; font-weight: 700; }
 .fail { color: #fca5a5; font-weight: 700; }
 footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 24px; }
+.sub.flush { margin: 0; }
+.btn.full { width: 100%; }
+.muted { color: var(--muted); }
